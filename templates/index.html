@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>MediAgent | Research OS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        midnight: '#020617',
+                        surface: '#0f172a',
+                        primary: '#3b82f6',
+                        secondary: '#06b6d4',
+                        accent: '#8b5cf6',
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'fade-in': 'fadeIn 0.5s ease-out forwards',
+                        'slide-up': 'slideUp 0.5s ease-out forwards',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        fadeIn: {
+                            'from': { opacity: '0' },
+                            'to': { opacity: '1' },
+                        },
+                        slideUp: {
+                            'from': { opacity: '0', transform: 'translateY(20px)' },
+                            'to': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #020617;
+            color: #e2e8f0;
+            overflow: hidden;
+        }
+
+        .bg-mesh {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            background:
+                radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.15), transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(6, 182, 212, 0.15), transparent 40%),
+                radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.05), transparent 50%);
+            filter: blur(60px);
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .glass-card:hover {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        .glass-input {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .prose strong {
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .prose h1,
+        .prose h2,
+        .prose h3 {
+            color: #fff;
+            font-weight: 700;
+            margin-top: 1.5em;
+            margin-bottom: 0.5em;
+        }
+
+        .prose ul {
+            list-style-type: disc;
+            padding-left: 1.5em;
+        }
+
+        .prose ol {
+            list-style-type: decimal;
+            padding-left: 1.5em;
+        }
+
+        .prose p {
+            margin-bottom: 1em;
+            line-height: 1.7;
+        }
+
+        .prose code {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 0.2em 0.4em;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #38bdf8;
+        }
+
+        .prose pre {
+            background: #0f172a;
+            padding: 1em;
+            border-radius: 8px;
+            overflow-x: auto;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+
+<body class="h-screen flex text-sm md:text-base relative selection:bg-cyan-500 selection:text-white">
+
+    <div class="bg-mesh"></div>
+
+    <div class="md:hidden fixed top-0 w-full glass-panel z-50 p-4 flex justify-between items-center border-b-0">
+        <span class="font-bold flex items-center gap-2 text-lg tracking-tight">
+            <i class="fa-solid fa-staff-snake text-blue-500"></i> MediAgent
+        </span>
+        <button onclick="toggleSidebar()" class="text-slate-400 hover:text-white transition">
+            <i class="fa-solid fa-bars text-xl"></i>
+        </button>
+    </div>
+
+    <aside id="sidebar"
+        class="glass-panel w-72 h-full hidden md:flex flex-col z-40 transition-all duration-300 relative border-r border-white/5">
+
+        <div class="p-6">
+            <a href="/" class="flex items-center gap-3 group mb-2">
+                <div
+                    class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-500/20 group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-staff-snake text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-xl tracking-tight text-white">MediAgent</h1>
+                    <p class="text-[10px] text-cyan-400 font-medium tracking-wider uppercase">Research OS</p>
+                </div>
+            </a>
+        </div>
+
+        <div class="px-4 mb-6">
+            <button onclick="window.location.href='/'"
+                class="w-full bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-medium py-3 px-4 rounded-xl shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 transition-all hover:-translate-y-0.5 relative overflow-hidden group">
+                <span
+                    class="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></span>
+                <i class="fa-solid fa-plus text-sm"></i>
+                <span class="relative">New Analysis</span>
+            </button>
+
+            <!-- EXTRAORDINARY FEATURES CONTROLS -->
+            <div class="mt-4 grid grid-cols-2 gap-2">
+                <!-- Language Selector -->
+                <div class="relative">
+                    <select onchange="changeLanguage(this.value)"
+                        class="w-full appearance-none bg-white/5 border border-white/10 text-slate-300 text-xs rounded-lg py-2 px-3 pr-8 focus:outline-none focus:border-blue-500 cursor-pointer hover:bg-white/10 transition">
+                        <option value="en-US" class="bg-slate-900">🇺🇸 English</option>
+                        <option value="hi-IN" class="bg-slate-900">🇮🇳 Hindi</option>
+                        <option value="ta-IN" class="bg-slate-900">🇮🇳 Tamil</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
+                        <i class="fa-solid fa-language text-xs"></i>
+                    </div>
+                </div>
+
+                <!-- One-Click Report -->
+                <button onclick="setSuggestion('Generate an official PDF report for this conversation')"
+                    class="bg-white/5 border border-white/10 text-slate-300 text-xs rounded-lg py-2 px-3 hover:bg-white/10 hover:text-white transition flex items-center justify-center gap-2"
+                    title="Generate Official PDF Report">
+                    <i class="fa-solid fa-file-pdf text-red-400"></i> Report
+                </button>
+
+                <!-- LIVE CALL BUTTON -->
+                <button onclick="startLiveCall()"
+                    class="col-span-2 bg-gradient-to-r from-emerald-500 to-teal-400 text-white text-xs font-bold rounded-lg py-3 px-3 shadow-lg shadow-emerald-500/20 hover:scale-[1.02] transition flex items-center justify-center gap-2 animate-pulse-slow">
+                    <i class="fa-solid fa-phone-volume"></i> TALK LIVE
+                </button>
+            </div>
+            <div id="lang-status" class="text-[10px] text-center text-slate-500 mt-2 font-mono tracking-wider">English
+                Mode</div>
+        </div>
+
+        <div id="history-container" class="flex-1 overflow-y-auto px-2 space-y-1 custom-scrollbar">
+            <div class="px-4 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">History</div>
+            <!-- Chats loaded by JS -->
+        </div>
+
+        <div class="p-4 border-t border-white/5 bg-black/20">
+            <div class="flex items-center gap-3 p-2 rounded-lg hover:bg-white/5 transition cursor-pointer group">
+                <div
+                    class="w-9 h-9 rounded-full bg-gradient-to-tr from-accent to-purple-500 flex items-center justify-center text-xs font-bold shadow-lg">
+                    {{ username[0].upper() }}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-medium text-white truncate">{{ username }}</p>
+                    <p class="text-[10px] text-emerald-400 flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Pro Plan
+                    </p>
+                </div>
+                <a href="/logout" class="text-slate-500 hover:text-red-400 transition p-2" title="Logout">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                </a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- LIVE CALL OVERLAY -->
+    <div id="call-overlay"
+        class="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-xl hidden flex-col items-center justify-center transition-all duration-500">
+        <button onclick="endLiveCall()"
+            class="absolute top-6 right-6 text-slate-400 hover:text-white p-4 rounded-full hover:bg-white/5 transition">
+            <i class="fa-solid fa-xmark text-2xl"></i>
+        </button>
+
+        <div class="text-center space-y-8 relative w-full max-w-lg px-6">
+            <div class="relative">
+                <div id="visualizer-circle"
+                    class="w-48 h-48 mx-auto rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 shadow-[0_0_50px_rgba(59,130,246,0.3)] flex items-center justify-center transition-all duration-300 scale-100">
+                    <i class="fa-solid fa-microphone text-5xl text-white drop-shadow-lg"></i>
+                </div>
+                <!-- Ripples -->
+                <div id="ripple-1"
+                    class="absolute inset-0 m-auto w-48 h-48 rounded-full border border-blue-500/30 opacity-0 transition-all duration-1000">
+                </div>
+                <div id="ripple-2"
+                    class="absolute inset-0 m-auto w-48 h-48 rounded-full border border-cyan-400/20 opacity-0 transition-all duration-1000 delay-150">
+                </div>
+            </div>
+
+            <div>
+                <h2 class="text-3xl font-bold text-white mb-2">MediVoice Live</h2>
+                <div class="flex items-center justify-center gap-2 mb-6">
+                    <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                    <p id="call-status" class="text-slate-400 text-sm tracking-widest uppercase">Listening...</p>
+                </div>
+
+                <p id="live-transcript" class="text-xl text-slate-200 font-light min-h-[3rem] italic">
+                    "Go ahead, I'm listening..."
+                </p>
+            </div>
+
+            <div class="flex justify-center gap-6">
+                <button onclick="endLiveCall()"
+                    class="bg-red-500/10 text-red-500 border border-red-500/50 hover:bg-red-500 hover:text-white px-8 py-3 rounded-full font-medium transition-all shadow-lg shadow-red-500/10 hover:shadow-red-500/20 flex items-center gap-2">
+                    <i class="fa-solid fa-phone-slash"></i> End Call
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <main class="flex-1 flex flex-col h-full relative w-full z-10 transition-all">
+
+        <!-- Desktop Sidebar Toggle -->
+        <button onclick="toggleSidebar()"
+            class="hidden md:flex absolute top-4 left-4 z-30 p-2 text-slate-400 hover:text-white bg-black/20 rounded-lg hover:bg-white/10 transition items-center justify-center backdrop-blur-md border border-white/5 shadow-lg">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <div id="mobile-sidebar-overlay" onclick="toggleSidebar()"
+            class="fixed inset-0 bg-black/80 backdrop-blur-sm z-30 hidden md:hidden transition-opacity"></div>
+
+        <div id="chat-container" class="flex-1 overflow-y-auto p-4 md:p-8 scroll-smooth pb-0 relative hidden z-20">
+            <div id="chat-content" class="max-w-3xl mx-auto w-full space-y-6">
+                <!-- Messages injected here -->
+            </div>
+            <div id="scroll-anchor" class="h-64 w-full"></div>
+        </div>
+
+        <div id="welcome-screen"
+            class="flex-1 flex flex-col items-center justify-center text-center p-6 fade-in pb-32 z-20 overflow-y-auto">
+
+            <div class="relative w-24 h-24 mb-8">
+                <div class="absolute inset-0 bg-blue-500 blur-2xl opacity-20 animate-pulse-slow"></div>
+                <div
+                    class="relative w-full h-full bg-gradient-to-br from-blue-600 to-cyan-500 rounded-3xl flex items-center justify-center shadow-2xl shadow-cyan-500/20 animate-float border border-white/10">
+                    <i class="fa-solid fa-robot text-4xl text-white"></i>
+                </div>
+            </div>
+
+            <h2
+                class="text-4xl md:text-5xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-white via-blue-100 to-slate-400 tracking-tight">
+                Ready to assist, {{ username }}
+            </h2>
+            <p class="text-slate-400 max-w-xl mx-auto text-lg mb-12 font-light leading-relaxed">
+                I can analyze medical reports, search clinical databases, and synthesize complex health topics into
+                clear insights.
+            </p>
+
+            <div class="grid md:grid-cols-2 gap-4 w-full max-w-4xl mx-auto">
+                <button onclick="setSuggestion('Summarize this medical report PDF')"
+                    class="glass-card p-6 rounded-2xl text-left group hover:border-blue-500/30">
+                    <div class="flex items-start gap-4">
+                        <div
+                            class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-file-medical-alt text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-white mb-1 group-hover:text-blue-400 transition-colors">
+                                Summarize Report</h3>
+                            <p class="text-xs text-slate-400">Upload a PDF and ask for a clinical summary</p>
+                        </div>
+                    </div>
+                </button>
+
+                <button onclick="setSuggestion('What are the side effects of Metformin?')"
+                    class="glass-card p-6 rounded-2xl text-left group hover:border-red-500/30">
+                    <div class="flex items-start gap-4">
+                        <div
+                            class="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center text-red-400 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-pills text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-white mb-1 group-hover:text-red-400 transition-colors">Drug
+                                Intelligence</h3>
+                            <p class="text-xs text-slate-400">Check interactions, dosage, and side effects</p>
+                        </div>
+                    </div>
+                </button>
+
+                <button onclick="setSuggestion('Analyze this skin image for potential conditions')"
+                    class="glass-card p-6 rounded-2xl text-left group hover:border-amber-500/30">
+                    <div class="flex items-start gap-4">
+                        <div
+                            class="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-camera text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-white mb-1 group-hover:text-amber-400 transition-colors">
+                                Visual Analysis</h3>
+                            <p class="text-xs text-slate-400">Upload an image for AI-assisted diagnostics</p>
+                        </div>
+                    </div>
+                </button>
+
+                <button onclick="setSuggestion('Find recent studies on immunotherapy for lung cancer')"
+                    class="glass-card p-6 rounded-2xl text-left group hover:border-emerald-500/30">
+                    <div class="flex items-start gap-4">
+                        <div
+                            class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-magnifying-glass-chart text-lg"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-white mb-1 group-hover:text-emerald-400 transition-colors">
+                                Literature Search</h3>
+                            <p class="text-xs text-slate-400">Scan global databases for latest research</p>
+                        </div>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <div id="input-area"
+            class="p-4 md:p-6 z-50 fixed bottom-0 left-0 w-full md:w-[calc(100%-18rem)] md:ml-72 bg-gradient-to-t from-midnight via-midnight/90 to-transparent transition-all duration-300">
+            <div class="max-w-3xl mx-auto relative group">
+                <div
+                    class="absolute -inset-0.5 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-3xl opacity-20 group-focus-within:opacity-50 blur transition duration-500">
+                </div>
+
+                <div class="glass-input relative flex items-end gap-2 p-2 rounded-3xl transition-all">
+
+                    <input type="file" id="pdf-upload" class="hidden" accept=".pdf" onchange="handleFileUpload('pdf')">
+                    <button onclick="document.getElementById('pdf-upload').click()"
+                        class="p-3 text-slate-400 hover:text-red-400 hover:bg-white/5 rounded-full transition tooltip-trigger shrink-0"
+                        title="Upload PDF Report">
+                        <i class="fa-solid fa-file-pdf text-lg"></i>
+                    </button>
+
+                    <input type="file" id="image-upload" class="hidden" accept="image/*"
+                        onchange="handleFileUpload('image')">
+                    <button onclick="document.getElementById('image-upload').click()"
+                        class="p-3 text-slate-400 hover:text-blue-400 hover:bg-white/5 rounded-full transition tooltip-trigger shrink-0"
+                        title="Upload Medical Image">
+                        <i class="fa-solid fa-camera text-lg"></i>
+                    </button>
+
+                    <button onclick="startDictation()" id="mic-btn"
+                        class="p-3 text-slate-400 hover:text-emerald-400 hover:bg-white/5 rounded-full transition tooltip-trigger shrink-0"
+                        title="Voice Input">
+                        <i class="fa-solid fa-microphone text-lg"></i>
+                    </button>
+
+                    <textarea id="message-input" rows="1"
+                        class="w-full bg-transparent border-0 text-white placeholder-slate-500 focus:ring-0 resize-none py-3.5 max-h-32 text-base custom-scrollbar"
+                        placeholder="Ask a medical question..."
+                        oninput="this.style.height = 'auto'; this.style.height = this.scrollHeight + 'px'"></textarea>
+
+                    <button onclick="sendMessage()"
+                        class="p-3 bg-gradient-to-br from-blue-600 to-blue-500 text-white rounded-full shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 hover:scale-105 transition-all w-12 h-12 flex items-center justify-center shrink-0 mb-0.5">
+                        <i class="fa-solid fa-paper-plane text-sm"></i>
+                    </button>
+                </div>
+
+                <div id="preview-container" class="absolute bottom-full left-0 mb-4 px-2 w-full flex gap-2"></div>
+            </div>
+
+            <p class="text-center text-[10px] text-slate-600 mt-4 flex justify-center gap-2 items-center">
+                <i class="fa-solid fa-shield-halved text-slate-700"></i>
+                <span>MediAgent can make mistakes. Please verify critical information.</span>
+            </p>
+        </div>
+
+    </main>
+
+    <script>
+        let currentChatId = "{{ chat_id if chat_id else '' }}";
+        let currentImagePath = null;
+        let currentPdfPath = null;
+        const chatBox = document.getElementById('chat-container');
+        const historyContainer = document.getElementById('history-container');
+
+        window.onload = function () {
+            loadSidebarChats(); // Fetch and render chats
+
+            if (currentChatId) {
+                document.getElementById('welcome-screen').style.display = 'none';
+                document.getElementById('chat-container').classList.remove('hidden');
+                loadChatHistory(currentChatId);
+            } else {
+                document.getElementById('welcome-screen').style.display = 'flex';
+                document.getElementById('chat-container').classList.add('hidden');
+            }
+        }
+
+        let currentLanguage = 'en-US';
+
+        function changeLanguage(lang) {
+            currentLanguage = lang;
+            const status = document.getElementById('lang-status');
+            if (lang === 'hi-IN') status.innerText = 'Hindi Mode';
+            else if (lang === 'ta-IN') status.innerText = 'Tamil Mode';
+            else status.innerText = 'English Mode';
+        }
+
+        function startDictation() {
+            if ('webkitSpeechRecognition' in window) {
+                const recognition = new webkitSpeechRecognition();
+                const micBtn = document.getElementById('mic-btn');
+                const input = document.getElementById('message-input');
+                let originalPlaceholder = input.placeholder;
+
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = currentLanguage; // DYNAMIC LANGUAGE
+
+                recognition.onstart = function () {
+                    micBtn.classList.add('text-red-500', 'animate-pulse');
+                    micBtn.classList.remove('text-slate-400');
+                    input.placeholder = (currentLanguage === 'en-US') ? "Listening..." : "सुन रहा हूँ...";
+                };
+
+                recognition.onresult = function (event) {
+                    const text = event.results[0][0].transcript;
+                    if (input.value) {
+                        input.value += " " + text;
+                    } else {
+                        input.value = text;
+                    }
+                    input.style.height = 'auto'; // Reset height
+                    input.style.height = input.scrollHeight + 'px'; // Auto-resize
+                };
+
+                recognition.onerror = function (event) {
+                    console.error('Speech recognition error', event.error);
+                    micBtn.classList.remove('text-red-500', 'animate-pulse');
+                    micBtn.classList.add('text-slate-400');
+                    input.placeholder = originalPlaceholder;
+                };
+
+                recognition.onend = function () {
+                    micBtn.classList.remove('text-red-500', 'animate-pulse');
+                    micBtn.classList.add('text-slate-400');
+                    input.placeholder = originalPlaceholder;
+                };
+
+                recognition.start();
+            } else {
+                alert("Speech recognition is not supported in this browser. Please use Chrome or Edge.");
+            }
+        }
+
+        async function loadSidebarChats() {
+            try {
+                const response = await fetch('/api/chats');
+                const chats = await response.json();
+
+                // Clear existing (except header)
+                historyContainer.innerHTML = '<div class="px-4 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">History</div>';
+
+                chats.forEach(chat => {
+                    const el = document.createElement('a');
+                    el.href = `/?chat_id=${chat.id}`;
+                    el.className = `flex items-center gap-3 p-3 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition border border-transparent hover:border-white/5 group relative overflow-hidden ${chat.id == currentChatId ? 'bg-white/10 text-white' : ''}`;
+                    el.innerHTML = `
+                        <i class="fa-regular fa-message text-slate-600 group-hover:text-blue-400 transition-colors"></i>
+                        <span class="truncate text-sm">${chat.title || 'Untitled Research'}</span>
+                        <div class="absolute right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <i class="fa-solid fa-chevron-right text-xs text-slate-600"></i>
+                        </div>
+                    `;
+                    historyContainer.appendChild(el);
+                });
+
+            } catch (error) {
+                console.error("Failed to load chats:", error);
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-sidebar-overlay');
+            const inputArea = document.getElementById('input-area');
+
+            if (window.innerWidth < 768) {
+                sidebar.classList.toggle('hidden');
+                sidebar.classList.toggle('flex');
+                sidebar.classList.toggle('fixed');
+                sidebar.classList.toggle('inset-y-0');
+                sidebar.classList.toggle('left-0');
+
+                if (!sidebar.classList.contains('hidden')) {
+                    overlay.classList.remove('hidden');
+                } else {
+                    overlay.classList.add('hidden');
+                }
+            } else {
+                sidebar.classList.toggle('md:flex');
+
+                if (sidebar.classList.contains('md:flex')) {
+                    inputArea.classList.add('md:w-[calc(100%-18rem)]', 'md:ml-72');
+                    inputArea.classList.remove('w-full');
+                } else {
+                    inputArea.classList.remove('md:w-[calc(100%-18rem)]', 'md:ml-72');
+                    inputArea.classList.add('w-full');
+                }
+            }
+        }
+
+        function setSuggestion(text) {
+            const input = document.getElementById('message-input');
+            input.value = text;
+            input.focus();
+            input.style.height = 'auto';
+            input.style.height = input.scrollHeight + 'px';
+        }
+
+        async function handleFileUpload(type) {
+            const fileInput = document.getElementById(type + '-upload');
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const previewContainer = document.getElementById('preview-container');
+            previewContainer.innerHTML = `
+                <div class="glass-card px-4 py-2 rounded-xl flex items-center gap-3 animate-pulse">
+                    <i class="fa-solid fa-spinner fa-spin text-blue-400"></i>
+                    <span class="text-xs text-slate-300">Uploading ${type}...</span>
+                </div>`;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (data.filepath || data.filename) {
+                    if (type === 'image') {
+                        currentImagePath = data.web_path;
+                        showImagePreview(currentImagePath);
+                    } else {
+                        currentPdfPath = data.filepath;
+                        showPdfPreview(data.filename);
+                    }
+                } else if (data.error) {
+                    throw new Error(data.error);
+                } else {
+                    throw new Error("Unknown upload error");
+                }
+            } catch (error) {
+                console.error('Upload failed:', error);
+                previewContainer.innerHTML = `<div class="text-red-400 text-xs px-2">${error.message}</div>`;
+                setTimeout(() => previewContainer.innerHTML = '', 2000);
+            }
+        }
+
+        function showImagePreview(url) {
+            const container = document.getElementById('preview-container');
+            container.innerHTML = `
+                <div class="relative group animate-fade-in">
+                    <img src="${url}" class="h-20 w-auto rounded-xl border border-white/20 shadow-lg object-cover">
+                    <button onclick="clearImage()" class="absolute -top-2 -right-2 bg-slate-800 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-500 transition shadow-md border border-slate-700">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        function showPdfPreview(filename) {
+            const container = document.getElementById('preview-container');
+            container.innerHTML = `
+                <div class="relative group animate-fade-in">
+                    <div class="h-12 px-4 bg-slate-800/80 backdrop-blur border border-white/10 rounded-xl flex items-center gap-3 shadow-lg">
+                        <i class="fa-solid fa-file-pdf text-red-400 text-lg"></i>
+                        <span class="text-xs text-slate-200 font-medium max-w-[150px] truncate">${filename}</span>
+                    </div>
+                    <button onclick="clearPdf()" class="absolute -top-2 -right-2 bg-slate-800 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-500 transition shadow-md border border-slate-700">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        function clearImage() {
+            currentImagePath = null;
+            document.getElementById('image-upload').value = '';
+            document.getElementById('preview-container').innerHTML = '';
+        }
+
+        function clearPdf() {
+            currentPdfPath = null;
+            document.getElementById('pdf-upload').value = '';
+            document.getElementById('preview-container').innerHTML = '';
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('message-input');
+            let message = input.value.trim();
+
+            if (!message && !currentImagePath && !currentPdfPath) return;
+
+            document.getElementById('welcome-screen').style.display = 'none';
+            document.getElementById('chat-container').classList.remove('hidden');
+
+            appendMessage('user', message, currentImagePath ? 'image' : (currentPdfPath ? 'pdf' : null), currentImagePath || currentPdfPath);
+
+            input.value = '';
+            input.style.height = 'auto';
+            document.getElementById('preview-container').innerHTML = '';
+
+            const payloadImagePath = currentImagePath;
+            const payloadPdfPath = currentPdfPath;
+            currentImagePath = null;
+            currentPdfPath = null;
+            document.getElementById('image-upload').value = '';
+            document.getElementById('pdf-upload').value = '';
+
+            const loadingId = 'loading-' + Date.now();
+            showTypingIndicator(loadingId);
+
+            try {
+                // HANDLE LANGUAGE CONTEXT
+                let finalMessage = message;
+                if (currentLanguage !== 'en-US') {
+                    const langName = currentLanguage === 'hi-IN' ? 'Hindi' : (currentLanguage === 'ta-IN' ? 'Tamil' : 'English');
+                    finalMessage = `(Please answer in ${langName}) ${message}`;
+                }
+
+                const payload = {
+                    message: finalMessage,
+                    chat_id: currentChatId
+                };
+                if (payloadImagePath) payload.image_path = payloadImagePath;
+                if (payloadPdfPath) payload.pdf_path = payloadPdfPath;
+
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                document.getElementById(loadingId).remove();
+
+                if (data.chat_id) {
+                    if (currentChatId !== data.chat_id) {
+                        currentChatId = data.chat_id;
+                        window.history.pushState({}, '', '/?chat_id=' + data.chat_id);
+                        loadSidebarChats(); // Refresh history to show new chat
+                    }
+                }
+
+                appendMessage('ai', data.response);
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById(loadingId).remove();
+                appendMessage('ai', '**Error:** Could not connect to the server. Please check your connection.');
+            }
+        }
+
+        function showTypingIndicator(id) {
+            const html = `
+                <div id="${id}" class="flex gap-4 mb-6 animate-pulse">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center shrink-0 shadow-lg shadow-blue-500/10">
+                        <i class="fa-solid fa-robot text-white text-sm"></i>
+                    </div>
+                    <div class="glass-card px-6 py-4 rounded-2xl rounded-tl-sm border-white/5 bg-white/5">
+                        <div class="flex gap-1.5 h-full items-center">
+                            <div class="w-1.5 h-1.5 bg-blue-400 rounded-full animate-bounce delay-100"></div>
+                            <div class="w-1.5 h-1.5 bg-blue-400 rounded-full animate-bounce delay-200"></div>
+                            <div class="w-1.5 h-1.5 bg-blue-400 rounded-full animate-bounce delay-300"></div>
+                        </div>
+                    </div>
+                </div>`;
+            document.getElementById('chat-content').innerHTML += html;
+            scrollToBottom();
+        }
+
+        function appendMessage(role, text, attachType = null, attachPath = null) {
+            const isUser = role === 'user';
+            const chatContent = document.getElementById('chat-content');
+
+            // --- CONFIDENCE METER LOGIC ---
+            let confidence = null;
+            let displayText = text;
+
+            if (!isUser) {
+                const confMatch = text.match(/\|\|CONFIDENCE:(\d+)\|\|/);
+                if (confMatch) {
+                    confidence = parseInt(confMatch[1]);
+                    displayText = text.replace(confMatch[0], '').trim();
+                }
+
+                formattedText = DOMPurify.sanitize(marked.parse(displayText));
+            } else {
+                formattedText = text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            }
+
+            // Generate Confidence HTML
+            let confidenceHTML = '';
+            if (confidence !== null) {
+                let color = 'bg-red-500';
+                let label = 'Low Confidence';
+                if (confidence >= 90) { color = 'bg-emerald-500'; label = 'High Confidence'; }
+                else if (confidence >= 70) { color = 'bg-yellow-500'; label = 'Medium Confidence'; }
+
+                confidenceHTML = `
+                <div class="mt-4 pt-3 border-t border-white/5 flex items-center gap-3">
+                    <div class="flex-1 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                        <div class="h-full ${color} transition-all duration-1000" style="width: ${confidence}%"></div>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-mono uppercase tracking-wider">${confidence}% ${label}</span>
+                </div>
+                `;
+            }
+
+            const html = `
+                <div class="flex gap-4 mb-6 ${isUser ? 'flex-row-reverse' : ''} animate-slide-up">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-lg ${isUser ? 'bg-gradient-to-br from-indigo-500 to-purple-500' : 'bg-gradient-to-br from-blue-600 to-cyan-500 shadow-blue-500/10'}">
+                        <i class="fa-solid ${isUser ? 'fa-user' : 'fa-robot'} text-white text-sm"></i>
+                    </div>
+                    
+                    <div class="relative max-w-[85%] md:max-w-[75%] lg:max-w-[65%]">
+                        <div class="${isUser ?
+                    'bg-gradient-to-br from-indigo-600 to-purple-600 text-white rounded-2xl rounded-tr-sm px-5 py-3 shadow-lg shadow-indigo-500/20 border border-white/10' :
+                    'glass-card text-slate-200 rounded-2xl rounded-tl-sm p-6 shadow-xl'}">
+                            
+                            ${attachType === 'image' ? `
+                                <div class="mb-3 overflow-hidden rounded-lg border border-white/10">
+                                    <img src="${attachPath}" class="max-h-64 w-auto object-cover hover:scale-105 transition duration-500">
+                                </div>` : ''}
+                            
+                            ${attachType === 'pdf' ? `
+                                <div class="mb-3 flex items-center gap-3 bg-black/20 p-3 rounded-lg border border-white/10">
+                                    <div class="w-8 h-8 rounded bg-red-500/20 flex items-center justify-center text-red-400">
+                                        <i class="fa-solid fa-file-pdf"></i>
+                                    </div>
+                                    <span class="text-xs font-mono text-slate-300 truncate max-w-[200px]">${attachPath.split('/').pop()}</span>
+                                </div>` : ''}
+
+                            <div class="prose prose-invert prose-sm max-w-none prose-p:leading-relaxed prose-headings:text-white prose-a:text-blue-400">
+                                ${formattedText}
+                            </div>
+                            
+                            ${confidenceHTML}
+                        </div>
+
+                        ${!isUser ? `
+                        <div class="flex gap-2 mt-2 ml-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onclick="speakText(this)" data-text="${displayText.replace(/"/g, '&quot;')}" 
+                                class="text-xs text-slate-500 hover:text-cyan-400 transition flex items-center gap-1 bg-black/20 px-2 py-1 rounded-full">
+                                <i class="fa-solid fa-volume-high"></i> Listen
+                            </button>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>`;
+
+            chatContent.innerHTML += html;
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            const anchor = document.getElementById('scroll-anchor');
+            if (anchor) {
+                anchor.scrollIntoView({ behavior: 'smooth' });
+            } else {
+                chatBox.scrollTo({
+                    top: chatBox.scrollHeight,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        async function loadChatHistory(chatId) {
+            const chatContent = document.getElementById('chat-content');
+            chatContent.innerHTML = '<div class="flex justify-center p-10"><i class="fa-solid fa-circle-notch fa-spin text-blue-500 text-2xl"></i></div>';
+            try {
+                const response = await fetch(`/api/chats/${chatId}/messages`);
+                const messages = await response.json();
+
+                chatContent.innerHTML = '';
+
+                messages.forEach(msg => {
+                    appendMessage(msg.sender, msg.content, msg.attachment_type, msg.attachment_path);
+                });
+
+                currentChatId = chatId;
+                scrollToBottom();
+
+            } catch (error) {
+                console.error('Failed to load chat:', error);
+                chatContent.innerHTML = '<div class="text-center text-red-400">Failed to load chat history</div>';
+            }
+        }
+
+        function speakText(btn) {
+            const text = btn.getAttribute('data-text');
+            const synth = window.speechSynthesis;
+            if (synth.speaking) {
+                synth.cancel();
+                if (btn.innerHTML.includes('Stop')) {
+                    btn.innerHTML = '<i class="fa-solid fa-volume-high"></i> Listen';
+                    btn.innerText = ' Listen';
+                    return;
+                }
+            }
+
+            // Clean text for speech
+            const cleanText = text
+                .replace(/([\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD10-\uDDFF])/g, '')
+                .replace(/\*\*/g, '')
+                .replace(/\*/g, '')
+                .replace(/#/g, '')
+                .replace(/`/g, '')
+                .replace(/\|\|CONFIDENCE:\d+\|\|/g, '')
+                .trim();
+
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            utterance.rate = 1;
+            utterance.pitch = 1;
+            utterance.lang = currentLanguage;
+
+            btn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop';
+            btn.classList.add('text-red-400');
+
+            utterance.onend = function () {
+                btn.innerHTML = '<i class="fa-solid fa-volume-high"></i> Listen';
+                btn.classList.remove('text-red-400');
+            };
+
+            synth.speak(utterance);
+        }
+
+        // ... (Existing Keypress listener)
+        document.getElementById('message-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // --- MULTIMODAL LIVE CALL LOGIC ---
+        let isLiveCall = false;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let silenceTimer = null;
+        let audioContext = null;
+        let analyser = null;
+        let dataArray = null;
+        let source = null;
+        let recordingStartTime = 0;
+        let stream = null;
+
+        function startLiveCall() {
+            if (window.innerWidth < 768) toggleSidebar();
+
+            document.getElementById('call-overlay').classList.remove('hidden');
+            document.getElementById('call-overlay').classList.add('flex');
+            isLiveCall = true;
+
+            startLiveRecording();
+        }
+
+        function endLiveCall() {
+            isLiveCall = false;
+            document.getElementById('call-overlay').classList.add('hidden');
+            document.getElementById('call-overlay').classList.remove('flex');
+
+            stopRecording();
+
+            document.getElementById('live-transcript').innerText = '"Call Ended"';
+        }
+
+        async function startLiveRecording() {
+            if (!isLiveCall) return;
+
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = event => {
+                    audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = async () => {
+                    if (!isLiveCall) return;
+
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+
+                    // Filter short recordings (noise)
+                    if (Date.now() - recordingStartTime < 1000) {
+                        console.log("Audio too short, ignoring.");
+                        if (isLiveCall) startLiveRecording();
+                        return;
+                    }
+
+                    processAudioInput(audioBlob);
+                };
+
+                // VAD (Voice Activity Detection) - Simple Amplitude Check
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                source = audioContext.createMediaStreamSource(stream);
+                source.connect(analyser);
+                analyser.fftSize = 256;
+                const bufferLength = analyser.frequencyBinCount;
+                dataArray = new Uint8Array(bufferLength);
+
+                document.getElementById('call-status').innerText = "Listening...";
+                document.getElementById('live-transcript').innerText = "...";
+                updateVisualizer('listening');
+
+                recordingStartTime = Date.now();
+                mediaRecorder.start();
+
+                detectSilence();
+
+            } catch (err) {
+                console.error("Mic Error:", err);
+                alert("Microphone access denied or not supported.");
+                endLiveCall();
+            }
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            if (audioContext) {
+                audioContext.close();
+            }
+        }
+
+        let silenceStart = Date.now();
+        let isSpeaking = false;
+
+        function detectSilence() {
+            if (!isLiveCall || !analyser) return;
+
+            analyser.getByteFrequencyData(dataArray);
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                sum += dataArray[i];
+            }
+            let average = sum / dataArray.length;
+
+            // Threshold for "Speaking"
+            if (average > 20) {
+                silenceStart = Date.now();
+                if (!isSpeaking) {
+                    isSpeaking = true;
+                    console.log("Speech started");
+                }
+            } else {
+                // If silence for > 1.5 seconds AND was previously speaking
+                if (isSpeaking && (Date.now() - silenceStart > 1500)) {
+                    console.log("Silence detected, stopping.");
+                    stopRecording();
+                    isSpeaking = false;
+                    return; // Stop checking
+                }
+            }
+
+            requestAnimationFrame(detectSilence);
+        }
+
+        async function processAudioInput(audioBlob) {
+            updateVisualizer('thinking');
+            document.getElementById('call-status').innerText = "Thinking...";
+
+            const formData = new FormData();
+            formData.append('audio', audioBlob, 'recording.webm');
+            formData.append('chat_id', currentChatId || '');
+
+            try {
+                const response = await fetch('/chat_audio', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.chat_id) currentChatId = data.chat_id;
+
+                // Show Transcript
+                document.getElementById('live-transcript').innerText = data.response;
+
+                // Play Audio Response
+                if (data.audio_url) {
+                    playAudioResponse(data.audio_url);
+                } else {
+                    // Fallback (shouldn't happen with new backend)
+                    if (isLiveCall) startLiveRecording();
+                }
+
+            } catch (error) {
+                console.error("Audio Upload Error", error);
+                document.getElementById('live-transcript').innerText = "Error processing audio.";
+                if (isLiveCall) setTimeout(startLiveRecording, 2000);
+            }
+        }
+
+        function playAudioResponse(url) {
+            updateVisualizer('speaking');
+            document.getElementById('call-status').innerText = "Speaking...";
+
+            const audio = new Audio(url);
+            audio.onended = function () {
+                if (isLiveCall) {
+                    setTimeout(startLiveRecording, 500);
+                }
+            };
+            audio.play();
+        }
+
+        async function speakLiveResponse(text) {
+            updateVisualizer('speaking');
+            document.getElementById('call-status').innerText = "Speaking...";
+
+            if (liveSynth.speaking) liveSynth.cancel();
+
+            // CLEANUP ON CLIENT SIDE TOO (Just in case, but backend does heavy lifting)
+            const cleanSpeechText = text.replace(/\|\|CONFIDENCE:\d+\|\|/g, '').trim();
+
+            try {
+                // Fetch Audio from Backend (gTTS)
+                const response = await fetch('/speak', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text: cleanSpeechText,
+                        lang: currentLanguage
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.audio_url) {
+                    const audio = new Audio(data.audio_url);
+                    audio.onended = function () {
+                        if (isLiveCall) {
+                            setTimeout(startLiveListening, 500);
+                        }
+                    };
+                    audio.play();
+                } else {
+                    console.error("TTS Error:", data.error);
+                    // Fallback to browser if server fails? No, server is better.
+                    if (isLiveCall) setTimeout(startLiveListening, 1000);
+                }
+
+            } catch (e) {
+                console.error("TTS Fetch Error", e);
+                if (isLiveCall) setTimeout(startLiveListening, 1000);
+            }
+        }
+
+        function updateVisualizer(state) {
+            const circle = document.getElementById('visualizer-circle');
+            const ripple1 = document.getElementById('ripple-1');
+            const ripple2 = document.getElementById('ripple-2');
+
+            // Cleanup classes
+            circle.classList.remove('scale-110', 'scale-90', 'scale-125');
+            ripple1.classList.remove('animate-ping', 'opacity-50');
+            ripple2.classList.remove('animate-ping', 'opacity-30');
+
+            if (state === 'listening') {
+                circle.classList.add('scale-110');
+                ripple1.classList.add('opacity-50', 'animate-[ping_2s_linear_infinite]');
+            } else if (state === 'thinking') {
+                circle.classList.add('scale-90', 'animate-pulse');
+            } else if (state === 'speaking') {
+                circle.classList.add('scale-125');
+                ripple1.classList.add('opacity-50', 'animate-[ping_1s_linear_infinite]');
+                ripple2.classList.add('opacity-30', 'animate-[ping_1.5s_linear_infinite]');
+            }
+        }
+    </script>
+</body>
+
+</html>

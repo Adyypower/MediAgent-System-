@@ -1,0 +1,12 @@
+flask
+langchain-google-genai
+langchain-tavily
+langgraph
+langchain-community
+python-dotenv
+flask-sqlalchemy
+flask-login
+pypdf
+chromadb
+fpdf
+gTTS
